@@ -3,22 +3,26 @@
 'use strict';
 const CH = window.CHARS, enemies = window.ENEMIES;
 const { STAGES, DIFF, EL, css, byId } = ZA.data;
-const AU = ZA.audio;
+const AU = ZA.audio, rewards = ZA.rewards;
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const stars = (n, max = 3) => '★'.repeat(n) + '☆'.repeat(Math.max(0, max - n));
 const rs = r => '★'.repeat(r);
-const LV_MAX = 50, DUPE_MAX = 5, START_GEMS = 3000, LOGIN_GEMS = 300;
+const LV_MAX = 50, START_GEMS = 3000, LOGIN_GEMS = 300;
 const KEY = 'zenkai_arena_at_v1';
 
 /* ============ SAVE ============ */
-const fresh = () => ({ v:2, gems:START_GEMS, owned:Object.fromEntries(CH.map(c => [c.id,{ lv:1, exp:0, dupe:0, sk:1, eq:[null,null] }])), leader:CH[0].id, sortie:CH[0].id,
-  cleared:{}, stars:{}, claimed:[], pity:0, items:{ book:0 }, acc:[], accSeq:1, rank:{ lv:1, exp:0 }, chests:[], title:'', tower:{ best:0 }, raid:{ week:-1, best:0, got:[] }, daily:null, lastLogin:'', loginDays:0, set:{ bgm:.55, sfx:.75 },
+const fresh = () => ({ v:3, gems:START_GEMS, owned:{[rewards.starter]:rewards.newAlly()}, leader:rewards.starter, sortie:rewards.starter,
+  rewards:rewards.restore(),
+  cleared:{}, stars:{}, claimed:[], items:{ book:0, training:0 }, acc:[], accSeq:1, rank:{ lv:1, exp:0 }, chests:[], title:'', tower:{ best:0 }, raid:{ week:-1, best:0, got:[] }, daily:null, lastLogin:'', loginDays:0, set:{ bgm:.55, sfx:.75 },
   stats:{ wins:0, battles:0, kills:0, bosses:0, sp:0, pulls:0, endlessBest:0, maxHit:0, gemsSpent:0, towerRuns:0, raidRuns:0, expWins:0, raidBest:0, dailyDone:0, muts:0, breaks:0, treasures:0 } });
 let S;
 function normalize(x){ x = Object.assign(fresh(), x || {}); x.stats = Object.assign(fresh().stats, x.stats || {});
-  x.owned = Object.fromEntries(CH.map(c => [c.id, x.owned?.[c.id] || fresh().owned[c.id]]));
-  x.items = Object.assign({ book:0 }, x.items || {}); x.acc = Array.isArray(x.acc) ? x.acc : []; x.rank = Object.assign({ lv:1, exp:0 }, x.rank || {}); x.chests = x.chests || [];
+  x.owned = Object.fromEntries(CH.filter(c => x.owned?.[c.id]).map(c => [c.id, x.owned[c.id]]));
+  if (!Object.keys(x.owned).length) x.owned = fresh().owned;
+  x.v = 3;
+  x.rewards = rewards.restore(x.rewards);
+  x.items = Object.assign({ book:0, training:0 }, x.items || {}); x.acc = Array.isArray(x.acc) ? x.acc : []; x.rank = Object.assign({ lv:1, exp:0 }, x.rank || {}); x.chests = x.chests || [];
   x.accSeq = Math.max(x.accSeq || 1, ...x.acc.map(a => a.id + 1)); for (const id in x.owned) { const o = x.owned[id]; o.sk = o.sk || 1; o.eq = Array.isArray(o.eq) ? o.eq : [null, null]; }
   if (!x.owned[x.leader]) x.leader = Object.keys(x.owned)[0]; if (!x.owned[x.sortie]) x.sortie = x.leader; return x; }
 function load(){
@@ -123,9 +127,9 @@ function modal(html, onMount){ const ov = $('#ov'); ov.innerHTML = `<div class="
 function closeModal(){ $('#ov').hidden = true; $('#ov').innerHTML = ''; }
 ZA.skillRows = c => `
   <div class="sk"><span class="k n">通常</span><p>${c.normal}(${c.type}・射程${c.range})</p></div>
-  <div class="sk"><span class="k a">スキル</span><p><strong>${c.s1.name}</strong><span class="ct num">CT ${c.s1.ct}秒</span><br>${c.s1.desc}</p></div>
+  <div class="sk"><span class="k a">アクティブ</span><p><strong>${c.s1.name}</strong><span class="ct num">CT ${c.s1.ct}秒</span><br>${c.s1.desc}</p></div>
   <div class="sk"><span class="k p">パッシブ</span><p><strong>${c.ps.name}</strong><br>${c.ps.desc}</p></div>
-  <div class="sk"><span class="k s">必殺</span><p><strong>${c.sp.name}</strong><br>${c.sp.desc}</p></div>
+  <div class="sk"><span class="k s">スペシャル</span><p><strong>${c.sp.name}</strong><br>${c.sp.desc}</p></div>
   ${c.weapon ? `<div class="sk"><span class="k s">専用武器</span><p><strong>${c.weapon.name}</strong><br>${c.weapon.desc}。必殺時に8秒間展開し、HPが0になると一度だけHP30%で復活。</p></div>` : ''}`;
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.closest('#hud')) AU.sfx(b.hasAttribute('data-back') ? 'back' : 'click'); }, true);
 
@@ -161,10 +165,11 @@ AU.bgm('title');
 
 function today(){ const d = new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
 function showNews(){
-  if (S.news10) return; S.news10 = 1; save();
+  if (S.newsGacha) return; S.newsGacha = 1; save();
   modal(`<h3 style="font-size:22px">天鳥界のふたり</h3><div class="news">
     <div><b>ちいさな姫 フルリーア</b>弾幕を放って後ろにジャンプ。攻撃が当たるたびにHPを回復します。</div>
     <div><b>翠晶覚醒 ばぼちゃん</b>正面に雷を放ちます。必殺技で敵を足止めしてから狙いましょう。</div>
+    <div><b>天鳥界ガチャ</b>初回は10連無料。ほかのゲームの記録からもプレイポイントが貯まります。</div>
     <div><b>遊び方</b>クエストで出撃キャラを選択。左側をドラッグして移動し、右の攻撃ボタンを長押しで連続攻撃。</div></div>
     <div class="acts"><button class="go" id="nw-ok">OK</button></div>`, () => $('#nw-ok').onclick = closeModal);
 }
@@ -179,23 +184,30 @@ function loginBonus(){
 }
 
 /* ============ HOME ============ */
+function rankBadge(c){
+  return `<img class="rank-badge" src="${c.rankImage}" alt="${c.rank}" title="${c.rank}ランク">`;
+}
+function cardBadges(c){
+  return `<span class="el" style="background:${css(c.el)}">${c.elements.join('・')}</span>${rankBadge(c)}`;
+}
 function renderHome(){
+  syncGames();
   const c = byId[S.leader], o = S.owned[S.leader];
   $('#h-rank').innerHTML = `<span class="rk-l">RANK</span><b>${S.rank.lv}</b><span class="rk-b"><i style="width:${S.rank.lv >= RANK_MAX ? 100 : S.rank.exp / needRank(S.rank.lv) * 100}%"></i></span>`;
   $('#h-plate').innerHTML = `<button class="ttl-b" id="h-title">${S.title ? `「${S.title}」` : '称号を選ぶ ›'}</button><div class="nm">${c.name}</div>
-    <div class="row"><span class="tag" style="background:${css(c.el)};color:var(--ink)">${c.elements.join("・")}</span><span class="tag r${c.rar}">${c.rank}</span><span class="tag num">Lv.${o.lv}</span>${o.dupe?`<span class="tag num" style="color:var(--gold)">凸${o.dupe}</span>`:''}</div>
+    <div class="row"><span class="tag" style="background:${css(c.el)};color:var(--ink)">${c.elements.join("・")}</span>${rankBadge(c)}<span class="tag num">Lv.${o.lv}</span>${o.dupe?`<span class="tag num" style="color:var(--gold)">凸${o.dupe}</span>`:''}</div>
     <div class="lvbar"><i style="width:${o.lv>=LV_MAX?100:o.exp/needExp(o.lv)*100}%"></i></div>
     <button class="ghost chg" id="h-chg">ホームキャラを変更</button>`;
   $('#h-title').onclick = titleModal;
   $('#h-chg').onclick = () => pickChar('ホームに表示するキャラ', id => { S.leader = id; save(); go('home'); });
-  $('#h-pick').innerHTML = `<div class="ttl">天鳥界</div><div class="imgs">${CH.map(c=>`<img src="${c.portrait}" alt="">`).join('')}</div><div class="nms">限界突破 ›</div>`;
+  $('#h-pick').innerHTML = `<div class="ttl">天鳥界</div><div class="imgs">${CH.map(c=>`<img src="${c.portrait}" alt="">`).join('')}</div><div class="nms">ガチャ ${rewards.balance(S).available}回 ›</div>`;
   const n = missionsReady(); $('#mis-badge').hidden = !n; $('#mis-badge').textContent = n;
   const cr = chestsReady(); $('#q-badge').hidden = !cr; $('#q-badge').textContent = cr;
 }
 function pickChar(title, cb){
   const ids = Object.keys(S.owned).sort((a,b) => byId[b].rar - byId[a].rar || S.owned[b].lv - S.owned[a].lv);
   modal(`<h3 style="font-size:20px">${title}</h3><div class="pick-grid">${ids.map(id => { const c = byId[id];
-    return `<button class="card c${c.rar}" data-id="${id}"><span class="el" style="background:${css(c.el)}">${c.elements[0]}</span><span class="rr r${c.rar}">${c.rank}</span><img src="${c.portrait}" alt=""><span class="lv num">Lv${S.owned[id].lv}</span><span class="nm">${c.name}</span></button>`; }).join('')}</div>
+    return `<button class="card c${c.rar}" data-id="${id}">${cardBadges(c)}<img src="${c.portrait}" alt=""><span class="lv num">Lv${S.owned[id].lv}</span><span class="nm">${c.name}</span></button>`; }).join('')}</div>
     <div class="acts"><button class="ghost" id="pk-x">閉じる</button></div>`, ov => {
       ov.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { closeModal(); cb(b.dataset.id); });
       $('#pk-x').onclick = closeModal; });
@@ -415,6 +427,7 @@ ZA.Battle.onEnd = r => {
     }
     head = r.win ? 'STAGE CLEAR' : '敗北…'; color = r.win ? 'var(--gold)' : 'var(--danger)'; rows = [['ステージ', `${DIFF[o.diff].name} ${STAGES[o.stage].ch+1}-${o.stage%8+1}`]];
   }
+  if (r.win && ['main','day','tower'].includes(mode)) rows.push(['プレイポイント','+100 pt']);
   const D = rollDrops(r, mode, o); if (D.tgems) { gems += D.tgems; lines.push(['お宝の精', D.tgems]); }
   S.gems += gems;
   const rk = giveRankExp(Math.min(400, Math.round(25 + exp * .3))), rkPct = S.rank.lv >= RANK_MAX ? 100 : S.rank.exp / needRank(S.rank.lv) * 100;
@@ -455,7 +468,7 @@ const DAILY_POOL = [
   { id:'dWin',  name:'バトルに3回勝利する', goal:3,  val:()=>delta('wins'),    rew:60 },
   { id:'dKill', name:'敵を60体倒す',         goal:60, val:()=>delta('kills'),   rew:60 },
   { id:'dSp',   name:'必殺技を5回使う',       goal:5,  val:()=>delta('sp'),      rew:50 },
-  { id:'dPull', name:'強化で1回交換する',       goal:1,  val:()=>delta('pulls'),   rew:50 },
+  { id:'dPull', name:'ガチャを1回引く',       goal:1,  val:()=>delta('pulls'),   rew:50 },
   { id:'dBoss', name:'ボスを3体倒す',         goal:3,  val:()=>delta('bosses'),  rew:60 },
   { id:'dExp',  name:'曜日クエストに1回勝利', goal:1,  val:()=>delta('expWins'), rew:80 },
   { id:'dTow',  name:'深淵の塔に1回挑戦',     goal:1,  val:()=>delta('towerRuns'), rew:80, need:towerOpen },
@@ -488,7 +501,7 @@ function renderChars(){
     .sort((a,b) => (!!S.owned[b.id]) - (!!S.owned[a.id]) || b.rar - a.rar || ((S.owned[b.id]||{}).lv||0) - ((S.owned[a.id]||{}).lv||0))
     .forEach(c => { const o = S.owned[c.id];
       const b = document.createElement('button'); b.className = `card c${c.rar}${o ? '' : ' locked'}`; b.setAttribute('aria-current', c.id === cPick);
-      b.innerHTML = `<span class="el" style="background:${css(c.el)}">${c.elements[0]}</span><span class="rr r${c.rar}">${c.rank}</span><img loading="lazy" src="${c.portrait}" alt="">${o?`<span class="lv num">Lv${o.lv}</span>`:''}<span class="nm">${o?c.name:'？？？'}</span>`;
+      b.innerHTML = `${cardBadges(c)}<img loading="lazy" src="${c.portrait}" alt="">${o?`<span class="lv num">Lv${o.lv}</span>`:''}<span class="nm">${o?c.name:'？？？'}</span>`;
       b.onclick = () => { cPick = c.id; renderChars(); if (matchMedia('(max-width:880px)').matches) $('#s-chars').scrollTo({ top:0, behavior:'smooth' }); };
       g.appendChild(b); });
   renderDetail();
@@ -499,7 +512,7 @@ function renderDetail(){
   const max = { hp:3000, atk:780, def:780 };
   $('#c-detail').innerHTML = `
     <div class="hero"><div class="pic${o?'':' locked'}"><img src="${c.portrait}" alt=""></div>
-      <div><h3>${o?c.name:'未所持のキャラ'}</h3><div class="tags"><span class="tag" style="background:${css(c.el)};color:var(--ink)">${c.elements.join("・")}</span><span class="tag r${c.rar}">${c.rank}</span><span class="tag">${c.type}</span>${c.tribe?`<span class="tag">${c.tribe}</span>`:''}</div><div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5">${c.faction} ・ アリーナ相性は${c.el}属性<br>${TYPE_TRAIT[c.type]||''}</div></div></div>
+      <div>${o ? `<div class="reading">${c.reading}</div>` : ''}<h3>${o?c.name:'未所持のキャラ'}</h3><div class="tags"><span class="tag" style="background:${css(c.el)};color:var(--ink)">${c.elements.join("・")}</span>${rankBadge(c)}<span class="tag">${c.type}</span><span class="tag num">コスト ${c.cost.toFixed(1)}</span>${c.tribe?`<span class="tag">${c.tribe}</span>`:''}</div><div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5">${c.faction} ・ アリーナ相性は${c.el}属性<br>${TYPE_TRAIT[c.type]||''}</div></div></div>
     ${o?`<div class="lvrow num"><span>Lv.${o.lv}</span><div class="b"><i style="width:${o.lv>=LV_MAX?100:o.exp/needExp(o.lv)*100}%"></i></div><span style="font-size:11px;color:var(--muted)">${o.lv>=LV_MAX?'MAX':`次まで ${needExp(o.lv)-o.exp}`}</span></div>
       <div class="lvrow"><span>限界突破</span><div class="pips">${[1,2,3,4,5].map(i=>`<i class="${i<=o.dupe?'on':''}"></i>`).join('')}</div><span style="font-size:11px;color:var(--muted)">全能力 +${o.dupe*4}%</span></div>`
       :`<p style="margin:0;font-size:12px;color:var(--muted)">下の能力はLv.${LV_MAX}時の値です。</p>`}
@@ -509,7 +522,11 @@ function renderDetail(){
       <span>防御</span><span class="sb"><i style="width:${st.def/max.def*100}%"></i></span><b>${st.def}</b>
       <span>速度</span><span class="sb"><i style="width:${c.spd*20}%"></i></span><b>${c.spd}</b>
     </div>
-    <details class="base"><summary>天鳥界の基礎能力</summary>${Object.entries(c.base).map(([k,v])=>`<span>${k} ${v}</span>`).join('')}</details>
+    <details class="base">
+      <summary>天鳥界の基礎能力 <b class="num">合計 ${c.total}</b></summary>
+      <div class="base-stats">${Object.entries(c.base).map(([k,v])=>`<span>${k} <b class="num">${v}</b></span>`).join('')}</div>
+      <div class="origin">出身　${[c.galaxy,c.system,c.planet,c.faction].join(' › ')}</div>
+    </details>
     ${o ? growHtml(c, o) : ''}
     <div class="skills">${ZA.skillRows(c)}</div>
     <button class="ghost" id="cd-try">試し撃ち(スキル演出を確認)</button>
@@ -532,9 +549,17 @@ function growHtml(c, o){
       <span class="v">${sk > 1 ? skTxt(sk) : 'Lv.1'}</span>
       <button class="mini" id="cd-sk" ${sk >= SK_MAX || S.items.book < cost ? 'disabled' : ''}>${sk >= SK_MAX ? 'MAX' : `強化 <i class="bk"></i>${cost}`}</button></div>
     <div class="have">所持 <i class="bk"></i>スキルの書 ×${S.items.book}</div>
+    <div class="gr-row"><span class="lb">経験の書</span><span class="num">×${S.items.training}</span>
+      <button class="mini" id="cd-exp" ${o.lv>=LV_MAX || !S.items.training?'disabled':''}>${o.lv>=LV_MAX?'MAX':'1冊使う ＋500 EXP'}</button></div>
     <div class="slots">${slot(0)}${slot(1)}</div></div>`;
 }
 function bindGrow(c, o, rerender){
+  $('#cd-exp').onclick = () => {
+    if (!S.items.training || o.lv >= LV_MAX) return;
+    S.items.training--;
+    giveExp(c.id,500);
+    save(); AU.sfx('levelup'); rerender(); toast(`${c.name}　Lv.${o.lv}（+500 EXP）`);
+  };
   const b = $('#cd-sk'); if (b) b.onclick = () => { const sk = skOf(o), cost = SK_COST[sk]; if (sk >= SK_MAX || S.items.book < cost) return;
     S.items.book -= cost; o.sk = sk + 1; save(); AU.sfx('levelup'); toast(`${c.name} のスキルがLv.${o.sk}になりました`); rerender(); };
   $$('#c-detail [data-slot]').forEach(el => el.onclick = () => accModal(c, o, +el.dataset.slot, rerender));
@@ -605,29 +630,125 @@ function titleModal(){
       $('#tt-x').onclick = closeModal; });
 }
 
-/* ============ UPGRADES ============ */
+/* ============ GACHA ============ */
 function weekNo(){ const d = new Date(); return Math.floor((d - new Date(2026, 0, 5)) / (7 * 864e5)); }
-function renderGacha(){
-  const list = $('#upgrade-list');
-  list.innerHTML = `<h3>限界突破</h3><p>1段階につきHP・攻撃・防御が4%上昇します。</p>`;
-  const offer = (title,detail,image,cost,apply) => {
-    const el=document.createElement('div');
-    el.className='offer';
-    el.innerHTML=`${image?`<img src="${image}" alt="">`:'<strong>✦</strong>'}<div><b>${title}</b><p>${detail}</p></div><button class="go" ${!cost||S.gems<cost?'disabled':''}>${cost?`<span class="gem"></span> ${cost}`:'MAX'}</button>`;
-    el.querySelector('button').onclick=()=>{
-      if(!cost || S.gems<cost || !el.isConnected)return;
-      apply(); S.gems-=cost; S.stats.gemsSpent+=cost; S.stats.pulls++;
-      save(); refreshGems(); AU.sfx('levelup'); renderGacha(); toast(title+' を強化しました');
-    };
-    list.append(el);
-  };
-  for(const c of CH){
-    const o=S.owned[c.id];
-    offer(c.name,`限界突破 ${o.dupe} / ${DUPE_MAX}　能力 +${o.dupe*4}%`,c.portrait,o.dupe<DUPE_MAX?500*(1+o.dupe):0,()=>o.dupe++);
-  }
-  offer('スキルの書 × 3',`所持 ${S.items.book}冊 ・ キャラ画面で使用`,'',300,()=>S.items.book+=3);
+function syncGames(){
+  try {
+    const added = rewards.sync(S.rewards, localStorage);
+    if (added) save();
+    return added;
+  } catch { return 0; }
 }
-
+function refreshLinked(){
+  if (document.hidden || !['home','gacha'].includes(cur)) return;
+  const added = syncGames();
+  if (!added) return;
+  if (cur === 'home') renderHome();
+  else renderGacha();
+  toast(`他のゲームの記録から +${added.toLocaleString()} pt`);
+}
+window.addEventListener('pageshow', refreshLinked);
+window.addEventListener('focus', refreshLinked);
+document.addEventListener('visibilitychange', refreshLinked);
+const material = {
+  book: {name:'スキルの書', detail:'×2', icon:'<i class="bk"></i>'},
+  training: {name:'経験の書', detail:'+500 EXP', icon:'<i class="bk training"></i>'}
+};
+function renderGacha(){
+  syncGames();
+  const { available, points, linked } = rewards.balance(S);
+  const left = S.rewards.left;
+  const remaining = Object.values(left).reduce((n,v) => n+v, 0);
+  const list = $('#summon');
+  list.innerHTML = `
+    <div class="gbanner">
+      <div class="info">
+        <div class="kick">天鳥界　/　BOX ${Math.floor(S.rewards.opened / rewards.size)+1}</div>
+        <h3>氷の姫と翠晶の雷</h3>
+        ${CH.map(c=>`<div class="lineup">${rankBadge(c)} ${c.name}</div>`).join('')}
+        <p>同じキャラは自動で限界突破。5凸後はスキルの書3冊に変わります。</p>
+      </div>
+      <div class="art"><div class="rays"></div>${CH.map(c=>`<img src="${c.portrait}" alt="">`).join('')}</div>
+    </div>
+    <div class="box-left"><b>残り ${remaining}/10</b>
+      <span class="r5">SS ×${left.at0001}</span><span class="r4">S ×${left.at0002}</span>
+      <span>素材 ×${left.book+left.training}</span></div>
+    <div class="pulls">
+      <button class="pull one" data-open="1" ${available<1?'disabled':''}>1回引く</button>
+      <button class="pull ten" data-open="10" ${available<10?'disabled':''}>10連ガチャ</button>
+    </div>
+    <div class="ginfo"><b>引ける回数　${available.toLocaleString()}回</b><button class="chip" id="rates">中身と提供割合</button></div>
+    <div class="link-panel">
+      <div class="point-head"><h3>プレイポイント</h3><b class="num">${points.toLocaleString()} pt</b></div>
+      <div class="pity"><div class="b"><i style="width:${points%100}%"></i></div>次の1回まで ${100-points%100} pt</div>
+      <p>初回は無料で10回。累計100 ptごとに1回追加されます。アリーナの勝利は1勝100 ptです。</p>
+      <div class="point-head"><b>他のゲームで獲得　${linked.toLocaleString()} pt</b><button id="sync-games" class="chip">記録を更新</button></div>
+      <p>同じブラウザで遊んで戻ると、保存された記録の増加分を自動で加算します。過去の記録も対象です。</p>
+      <div class="game-links">${rewards.games.map(g=>`
+        <a href="https://lencie040.github.io/${g.id}/" target="_blank" rel="noopener">
+          <span>${g.name}<small>${g.unit}で${g.points} pt</small></span>
+          <b>${(S.rewards.best[g.id]*g.points).toLocaleString()} pt ↗</b>
+        </a>`).join('')}</div>
+    </div>`;
+  $('#sync-games').onclick = () => {
+    const added = syncGames();
+    renderGacha();
+    toast(added ? `+${added.toLocaleString()} pt` : '新しい記録はありません');
+  };
+  $('#rates').onclick = () => {
+    modal(`<h3>ボックスの中身</h3><table class="rates"><tr><th>報酬</th><th>残り</th><th>次の1回</th></tr>
+      ${Object.entries(left).map(([id,n])=>`<tr><td>${material[id] ? material[id].name+material[id].detail : byId[id].rank+' '+byId[id].name}</td><td>${n}/${rewards.box[id]}</td><td>${(100*n/remaining).toFixed(1)}%</td></tr>`).join('')}</table>
+      <p>残っている枠から均等に抽選します。空になると次のボックスに進みます。10連の途中でも切り替わります。</p>
+      <p>強化素材はキャラ画面で使えます。限界突破は1段階ごとにHP・攻撃・防御が4%上がります。</p>
+      <button class="ghost" id="rates-close">閉じる</button>`,()=>$('#rates-close').onclick=closeModal);
+  };
+  list.querySelectorAll('[data-open]').forEach(button => button.onclick = () => {
+    if (!button.isConnected || !$('#gfx').hidden) return;
+    dailyRoll();
+    const results = rewards.open(S, +button.dataset.open);
+    if (!results.length) return;
+    save();
+    renderGacha();
+    showRewards(results);
+  });
+}
+function showRewards(results){
+  const fx = $('#gfx');
+  fx.hidden = false;
+  $('#s-gacha').inert = true;
+  function reveal(){
+    clearTimeout(timer);
+    AU.sfx('levelup');
+    fx.innerHTML = `<div class="reveal">
+      <h2>獲得した報酬</h2>
+      <div class="res ${results.length===1?'one':''}">
+        ${results.map((r,i)=>{
+          const m = material[r.id], c = byId[r.id];
+          const label = m ? m.detail : r.fresh ? '新しく加入' : r.converted ? 'スキルの書 ×3' : `限界突破 +${r.dupe}`;
+          return `<div class="gc g${m?3:c.rar}" style="--delay:${i*45}ms">
+            <div class="f">${m ? m.icon : `<img src="${c.portrait}" alt=""><b class="dup">${c.rank}</b>`}
+              <div class="n">${m ? m.name : c.name.split(' ').pop()}</div><div class="s">${label}</div>
+            </div></div>`;
+        }).join('')}
+      </div>
+      <div class="acts"><button class="ghost" id="reward-close">閉じる</button><button class="go" id="reward-grow">キャラを育成</button></div>
+    </div>`;
+    fx.scrollTop=0;
+    const close = () => { fx.hidden=true; fx.innerHTML=''; $('#s-gacha').inert=false; };
+    $('#reward-close').onclick=close;
+    $('#reward-grow').onclick=()=>{
+      close();
+      cPick=results.find(r=>r.fresh)?.id || results.find(r=>!material[r.id])?.id || S.sortie;
+      go('chars');
+    };
+    $('#reward-close').focus({preventScroll:true});
+  }
+  fx.innerHTML='<div class="swirl"></div><div class="portal"></div><div class="crystal"></div><button class="skip ghost">スキップ</button>';
+  const timer=setTimeout(reveal,1500);
+  $('#gfx .skip').onclick=reveal;
+  $('#gfx .skip').focus({preventScroll:true});
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) reveal();
+}
 
 /* ============ MISSIONS ============ */
 const owned5 = () => Object.keys(S.owned).filter(id => byId[id].rar === 5).length;
@@ -642,7 +763,7 @@ const MISSIONS = [
   ...tiers('kill','討伐',g=>`敵を合計${g}体倒す`,()=>S.stats.kills,[50,300,1000,5000,15000],[100,200,400,800,1500]),
   ...tiers('boss','ボスハンター',g=>`ボスを${g}体倒す`,()=>S.stats.bosses,[3,15,50,150],[150,300,600,1200]),
   ...tiers('sp','必殺の使い手',g=>`必殺技を${g}回使う`,()=>S.stats.sp,[10,50,200,600],[100,200,400,800]),
-  ...tiers('pull','強化の達人',g=>`強化で${g}回交換する`,()=>S.stats.pulls,[1,5,10,20,40],[150,300,500,800,1200]),
+  ...tiers('pull','強化の達人',g=>`ガチャを${g}回引く`,()=>S.stats.pulls,[1,5,10,20,40],[150,300,500,800,1200]),
   ...tiers('own','図鑑',g=>`キャラを${g}体集める`,()=>Object.keys(S.owned).length,[2],[100]),
   ...tiers('five','輝く星',g=>`SSランクのキャラを${g}体集める`,owned5,[1],[100]),
   ...tiers('nrm','ノーマル制覇',g=>`ノーマルを${g}ステージクリア`,()=>clearedCount(0),[4,8,16,24,32,40],[200,400,500,600,700,1000]),
@@ -704,7 +825,7 @@ function renderSettings(){
   const upd = () => { S.set.bgm = b.value / 100; S.set.sfx = s.value / 100; $('#v-bgm-n').textContent = b.value; $('#v-sfx-n').textContent = s.value; AU.setVol(S.set.bgm, S.set.sfx); save(); };
   b.oninput = upd; s.oninput = upd; s.onchange = () => AU.sfx('coin'); upd();
   const st = S.stats;
-  $('#st-rec').innerHTML = [['プレイヤーランク',S.rank.lv],['スキルの書',S.items.book],['アクセサリー',`${S.acc.length} / ${ACC_CAP}`],['所持キャラ',`${Object.keys(S.owned).length} / ${CH.length}`],['SS所持',owned5()],['勝利数',st.wins],['撃破数',st.kills],['ボス撃破',st.bosses],['変異種撃破',st.muts||0],['ブレイク',st.breaks||0],['お宝の精',st.treasures||0],['交換回数',st.pulls],['無限回廊 最高',st.endlessBest],['深淵の塔',`${S.tower.best}階`],['週間ボス 最高',(st.raidBest||0).toLocaleString()],['最大ダメージ',st.maxHit.toLocaleString()],['ログイン日数',S.loginDays]]
+  $('#st-rec').innerHTML = [['プレイヤーランク',S.rank.lv],['スキルの書',S.items.book],['アクセサリー',`${S.acc.length} / ${ACC_CAP}`],['所持キャラ',`${Object.keys(S.owned).length} / ${CH.length}`],['SS所持',owned5()],['勝利数',st.wins],['撃破数',st.kills],['ボス撃破',st.bosses],['変異種撃破',st.muts||0],['ブレイク',st.breaks||0],['お宝の精',st.treasures||0],['ガチャ回数',S.rewards.opened],['プレイポイント',rewards.balance(S).points],['無限回廊 最高',st.endlessBest],['深淵の塔',`${S.tower.best}階`],['週間ボス 最高',(st.raidBest||0).toLocaleString()],['最大ダメージ',st.maxHit.toLocaleString()],['ログイン日数',S.loginDays]]
     .map(([a,v]) => `<span>${a}</span><b>${v}</b>`).join('');
 }
 $('#tr-copy').onclick = () => {
@@ -717,7 +838,7 @@ $('#tr-load').onclick = () => {
   modal(`<h3 style="font-size:22px">このデータで上書きしますか？</h3><p>コードのデータ:キャラ ${Object.keys(x.owned).length}体・石 ${x.gems.toLocaleString()}・クリア ${Object.keys(x.cleared).length}ステージ<br>今のデータ:キャラ ${Object.keys(S.owned).length}体・石 ${S.gems.toLocaleString()}・クリア ${Object.keys(S.cleared).length}ステージ</p>
     <div class="acts"><button class="go" id="tr-ok">上書きする</button><button class="ghost" id="tr-x">やめる</button></div>`, () => {
     $('#tr-x').onclick = closeModal;
-    $('#tr-ok').onclick = () => { S = x; S.resetAt = Date.now(); save(); closeModal(); AU.setVol(S.set.bgm, S.set.sfx); $('#tr-text').value = ''; toast('データを読み込みました'); go('home'); };
+    $('#tr-ok').onclick = () => { S = x; cPick=null; S.resetAt = Date.now(); save(); closeModal(); AU.setVol(S.set.bgm, S.set.sfx); $('#tr-text').value = ''; toast('データを読み込みました'); go('home'); };
   });
 };
 $('#reset').onclick = () => {

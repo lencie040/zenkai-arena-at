@@ -3,9 +3,14 @@ window.CHARS = [
   {
     "id": "at0001",
     "name": "ちいさな姫 フルリーア",
+    "reading": "ちいさなひめ ふるりーあ",
+    "cost": 4.5,
     "rank": "SS",
     "rar": 5,
     "tribe": "天鳥界",
+    "galaxy": "ハニョ銀河",
+    "system": "ハニョ星系",
+    "planet": "ハニョ星",
     "faction": "フルリーア国",
     "elements": [
       "氷",
@@ -46,9 +51,14 @@ window.CHARS = [
   {
     "id": "at0002",
     "name": "翠晶覚醒 ばぼちゃん",
+    "reading": "すいしょうかくせい ばぼちゃん",
+    "cost": 4.0,
     "rank": "S",
     "rar": 4,
     "tribe": "天鳥界",
+    "galaxy": "ハニョ銀河",
+    "system": "クロネ星系",
+    "planet": "クロネ星",
     "faction": "バボ国",
     "elements": [
       "電",
@@ -85,6 +95,8 @@ window.CHARS = [
   }
 ].map(c => ({
   ...c,
+  rankImage: `img/at/${c.rank}.png`,
+  total: Object.values(c.base).reduce((sum, value) => sum + value, 0),
   hp: 800 + 18 * c.base.体力,
   atk: 400 + 4 * c.base.攻撃力,
   def: 200 + 4 * c.base.防御力,

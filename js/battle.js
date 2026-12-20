@@ -633,9 +633,15 @@ function disc(pos,r,color,life=.3){ const m=new THREE.Mesh(discGeo,new THREE.Mes
   addFx(m,life,(f,k)=>{m.material.opacity=.5*(1-k)}); }
 function summonCircle(pos,r,color){ const m=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})); m.position.copy(pos); m.position.y=.07; m.scale.setScalar(r);
   addFx(m,.9,(f,k,dt)=>{m.rotation.y+=dt*4;m.material.opacity=Math.sin(k*Math.PI)}); pillar(pos,color,7,.6,.35); }
-function slash(pos,dir,r,color,arc=2.1){ const g=new THREE.RingGeometry(r*.5,r,28,1,-arc/2,arc); g.rotateX(-Math.PI/2);
+function slash(pos,dir,r,color,arc=2.1,sector=false){ const g=new THREE.RingGeometry(sector?0:r*.5,r,28,1,-arc/2,arc); g.rotateX(-Math.PI/2);
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));
-  m.position.copy(pos); m.position.y=.9; m.rotation.y=-Math.atan2(dir.z,dir.x)+.6; addFx(m,.22,(f,k)=>{m.material.opacity=1-k;m.scale.setScalar(.8+.35*k);m.rotation.y-=.08}); AU().sfx('slash'); }
+  m.position.copy(pos); m.position.y=.9; m.rotation.y=-Math.atan2(dir.z,dir.x)+(sector?0:.6);
+  addFx(m,.22,(f,k)=>{
+    m.material.opacity=1-k;
+    if(!sector){ m.scale.setScalar(.8+.35*k); m.rotation.y-=.08; }
+  });
+  AU().sfx('slash');
+}
 function burst(pos,color,n){ for(let i=0;i<n;i++){ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:i%3?GLOW:STAR,color,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
   s.position.copy(pos); s.position.y+=1; const v=new THREE.Vector3(Math.random()-.5,Math.random()*.9,Math.random()-.5).normalize().multiplyScalar(4+Math.random()*7); const sc=.4+Math.random()*.7;
   addFx(s,.7,(f,k,dt)=>{s.position.addScaledVector(v,dt);v.y-=12*dt;s.scale.setScalar(sc*(1-k));s.material.opacity=1-k}); } }
@@ -1015,12 +1021,17 @@ function arenaSkill(p,sp){
     p.thunder={dir,left:2,next:0,repeat:Math.random()<.30};
     return;
   }
-  slash(p.pos,dir,4,col,2*Math.atan(1.5/4));
-  for(let i=-6;i<=6;i++) gburst(p.pos.clone().addScaledVector(dir.clone().applyAxisAngle(UP,.06*i),4),M,2,5,.5);
+  // ホライゾンの横幅は半径4mの扇形の両端を結ぶ弦の長さ。
+  const radius=4, width=3, halfAngle=Math.asin(width/(2*radius));
+  slash(p.pos,dir,radius,col,2*halfAngle,true);
+  for(let i=-6;i<=6;i++){
+    const edge=dir.clone().applyAxisAngle(UP,halfAngle*i/6);
+    gburst(p.pos.clone().addScaledVector(edge,radius),M,2,5,.5);
+  }
   for(const e of G.ents){
     if(!e.alive||!enemyOf(p,e))continue;
-    const v=e.pos.clone().sub(p.pos), along=v.dot(dir);
-    if(along>=0 && along<=4 && Math.abs(v.x*dir.z-v.z*dir.x)<=along*1.5/4) applyCC(e,2,'スタン');
+    const v=e.pos.clone().sub(p.pos).setY(0), distance=v.length();
+    if(distance<=radius && v.dot(dir)>=distance*Math.cos(halfAngle)) applyCC(e,2,'スタン');
   }
 }
 function tickArena(p,dt){
