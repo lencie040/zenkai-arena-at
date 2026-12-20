@@ -41,6 +41,20 @@ AU.setVol(S.set.bgm, S.set.sfx);
 const GFX = { auto:'自動', high:'高', mid:'中', low:'低' };
 const gfxLevel = v => v && v !== 'auto' ? v : (matchMedia('(pointer:coarse)').matches || innerWidth < 820 ? 'mid' : 'high');
 ZA.Battle.setQuality(gfxLevel(S.set.gfx));
+const systemMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function applyComfort(){
+  const reduced=S.set.motion ?? systemMotion.matches;
+  document.body.classList.toggle('quiet',reduced);
+  document.body.classList.toggle('left-hand',!!S.set.left);
+  ZA.Battle.setReducedMotion(reduced);
+}
+applyComfort();
+systemMotion.addEventListener?.('change', applyComfort);
+for(let i=0;i<34;i++){
+  const star=document.createElement('i');
+  star.style.cssText=`left:${(i*37)%100}%;top:${(i*23)%105}%;--s:${5+i%11}px;--time:${4+i%5}s;--delay:-${i*1.27}s`;
+  $('.sky').append(star);
+}
 
 /* ============ GROWTH ============ */
 const needExp = lv => Math.round(24 * Math.pow(lv, 1.45) + 30);
@@ -120,17 +134,20 @@ function giveExp(id, amt){
 }
 
 /* ============ UTIL UI ============ */
-function toast(t){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2300); }
+function toast(t){ document.querySelector('.toast')?.remove(); const d = document.createElement('div'); d.setAttribute('role','status'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2300); }
 function gemsTxt(){ return `<span class="gem"></span>${S.gems.toLocaleString()}`; }
 function refreshGems(){ $('#h-gems').innerHTML = gemsTxt(); $$('.gems').forEach(e => e.innerHTML = gemsTxt()); }
-function modal(html, onMount){ const ov = $('#ov'); ov.innerHTML = `<div class="modal">${html}</div>`; ov.hidden = false; onMount && onMount(ov); }
+function modal(html, onMount){ const ov = $('#ov'); ov.innerHTML = `<div class="modal">${html}</div>`; ov.scrollTop=0; ov.hidden = false; onMount && onMount(ov);
+  ov.setAttribute('aria-label',ov.querySelector('h3')?.textContent || '確認');
+  ov.firstElementChild.tabIndex=-1;
+  ov.firstElementChild.focus({preventScroll:true}); }
 function closeModal(){ $('#ov').hidden = true; $('#ov').innerHTML = ''; }
 ZA.skillRows = c => `
   <div class="sk"><span class="k n">通常</span><p>${c.normal}(${c.type}・射程${c.range})</p></div>
   <div class="sk"><span class="k a">アクティブ</span><p><strong>${c.s1.name}</strong><span class="ct num">CT ${c.s1.ct}秒</span><br>${c.s1.desc}</p></div>
   <div class="sk"><span class="k p">パッシブ</span><p><strong>${c.ps.name}</strong><br>${c.ps.desc}</p></div>
   <div class="sk"><span class="k s">スペシャル</span><p><strong>${c.sp.name}</strong><br>${c.sp.desc}</p></div>
-  ${c.weapon ? `<div class="sk"><span class="k s">専用武器</span><p><strong>${c.weapon.name}</strong><br>${c.weapon.desc}。必殺時に8秒間展開し、HPが0になると一度だけHP30%で復活。</p></div>` : ''}`;
+  ${c.weapon ? `<div class="sk"><span class="k s">専用武器</span><p><strong>${c.weapon.name}</strong><br>${c.weapon.desc}。スペシャルで1個ずつ貯め、専用武器ボタン（L）で1個ずつ連続使用できます。加速は使うたびに残り8秒に戻ります。復活予約は1回分までで、HPが0になると最大HPの30%で復活して消費します。</p></div>` : ''}`;
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.closest('#hud')) AU.sfx(b.hasAttribute('data-back') ? 'back' : 'click'); }, true);
 
 /* ============ NAV ============ */
@@ -139,8 +156,9 @@ let cur = 'title';
 function go(name){
   cur = name; closeModal();
   SCREENS.forEach(s => $('#s-' + s).hidden = s !== name);
+  $('#s-'+name).scrollTop=0;
   refreshGems();
-  if (name === 'home') { renderHome(); AU.bgm('home'); ZA.Battle.showcase(byId[S.leader]); }
+  if (name === 'home') { renderHome(); AU.bgm('home'); }
   if (name === 'quest') { renderQuest(); AU.bgm('home'); }
   if (name === 'chars') { renderChars(); AU.bgm('home'); }
   if (name === 'gacha') { renderGacha(); AU.bgm('gacha'); }
@@ -148,12 +166,52 @@ function go(name){
   if (name === 'set') { renderSettings(); AU.bgm('home'); }
 }
 $$('[data-back]').forEach(b => b.onclick = () => go('home'));
-$('#n-quest').onclick = () => go('quest'); $('#n-gacha').onclick = () => go('gacha'); $('#n-chars').onclick = () => go('chars'); $('#n-mis').onclick = () => go('mis');
+$('#n-quest').onclick = () => {
+  if(qTab==='main'){
+    const next=STAGES.findIndex((st,i)=>unlocked(qDiff,i)&&!cl(qDiff,i));
+    if(next>=0)qCh=STAGES[next].ch;
+  }
+  go('quest');
+  $('#q-body [aria-pressed="true"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+}; $('#n-gacha').onclick = () => go('gacha'); $('#n-chars').onclick = () => go('chars'); $('#n-mis').onclick = () => go('mis');
 $('#h-set').onclick = () => go('set'); $('#c-bond').onclick = () => bondModal(); $('#h-pick').onclick = () => { go('gacha'); };
 
+$('#guide').onclick=()=>{
+  const side=S.set.left?'右':'左';
+  modal(`<h3>遊び方</h3><div class="news">
+    <div><b>移動と攻撃</b>画面の${side}側をドラッグして移動。攻撃を長押しすると近くの敵を自動で狙います。赤い予告の外へ回避しましょう。</div>
+    <div><b>スキルと必殺技</b>スキルは秒数が消えたら再使用できます。必殺技はゲージが100%になったら発動できます。</div>
+    <div><b>フルリーアの専用武器</b>必殺技で武器を1個獲得。好きなときに1個ずつ使えます。加速は8秒間、復活予約は消費するまで1回分だけ残ります。</div>
+    <div><b>キーボード</b>WASD・矢印で移動、Jで攻撃、Spaceで回避、Kでスキル、Iで必殺技、Lで武器、Escで一時停止。</div>
+    <div><b>設定</b>左右の操作を入れ替えたり、演出を控えめにできます。</div>
+    </div><div class="acts"><button class="go" id="guide-play">出撃キャラで試し撃ち</button><button class="ghost" id="guide-ok">閉じる</button></div>`,()=>{
+      $('#guide-ok').onclick=closeModal;
+      $('#guide-play').onclick=()=>{closeModal();practice(S.sortie)};
+    });
+};
+document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented)return;
+  const ov=$('#ov');
+  if(e.key==='Tab'&&!ov.hidden){
+    const buttons=[...ov.querySelectorAll('button:not(:disabled),textarea,a[href],input')];
+    if(!buttons.length)return;
+    if(e.shiftKey&&(document.activeElement===buttons[0]||document.activeElement===ov.firstElementChild)){
+      e.preventDefault();buttons.at(-1).focus();
+    }else if(!e.shiftKey&&document.activeElement===buttons.at(-1)){
+      e.preventDefault();buttons[0].focus();
+    }
+  }
+  if(ZA.Battle.active()||e.repeat)return;
+  if(e.key==='Enter'&&cur==='title'&&ov.hidden&&document.activeElement===document.body) $('.tap').click();
+  if(e.key!=='Escape')return;
+  if(!$('#gfx').hidden){$('#gfx .skip, #reward-close')?.click();return}
+  if(!ov.hidden){
+    ov.querySelector('#guide-ok,#rates-close,#pk-x,#so-x,#rs-x,#rs-x2,#tr-x,#tt-x,#ac-x,#nw-ok,#lb-ok,#r-q,#bd-x')?.click();
+  }else if(cur!=='title'&&cur!=='home')go('home');
+});
 /* ============ TITLE ============ */
 const fives = enemies.filter(c => c.rar === 5);
-ZA.Battle.showcase(CH[0]);
+
 let titleBusy = false;
 $('#s-title').addEventListener('click', async () => {
   if (titleBusy) return; titleBusy = true; AU.init(); AU.bgm('title');
@@ -192,6 +250,7 @@ function cardBadges(c){
 }
 function renderHome(){
   syncGames();
+  $('#leader-art').src=byId[S.leader].portrait;
   const c = byId[S.leader], o = S.owned[S.leader];
   $('#h-rank').innerHTML = `<span class="rk-l">RANK</span><b>${S.rank.lv}</b><span class="rk-b"><i style="width:${S.rank.lv >= RANK_MAX ? 100 : S.rank.exp / needRank(S.rank.lv) * 100}%"></i></span>`;
   $('#h-plate').innerHTML = `<button class="ttl-b" id="h-title">${S.title ? `「${S.title}」` : '称号を選ぶ ›'}</button><div class="nm">${c.name}</div>
@@ -297,6 +356,7 @@ function renderMain(B){
     if (st.ch !== qCh) return;
     const b = byId[st.boss], ok = unlocked(qDiff, i), k = key(qDiff, i), sc = S.stars[k] || 0;
     const btn = document.createElement('button'); btn.className = 'stg'; btn.style.setProperty('--c', css(st.el)); btn.disabled = !ok;
+    if(ok&&!cl(qDiff,i))btn.classList.add('next-stage');
     btn.innerHTML = `<img src="${b.portrait}" alt=""><div><div class="t">${st.ch+1}-${i%8+1} ${st.name}</div><div class="m">ボス ${b.name}${st.boss2?` & ${byId[st.boss2].name}`:''} ・ <span style="color:${css(st.el)}">${st.el}</span> ・ 推奨Lv${recTxt(recLv(stageX(i), qDiff))}</div>${st.rules.length?`<div class="rules-row">${ruleTags(st.rules)}</div>`:''}</div>
       <div><div class="stars">${stars(sc)}</div>${cl(qDiff,i)?'':`<div class="first"><span class="gem"></span>初回${firstGems(qDiff,i)}</div>`}</div>
       ${ok?'':`<div class="lock">${qDiff===0?`前のステージをクリアで解放`:`${DIFF[qDiff-1].name}の同じステージ${i%8?`と${DIFF[qDiff].name}の前のステージ`:''}をクリアで解放`}</div>`}`;
@@ -451,6 +511,7 @@ ZA.Battle.onEnd = r => {
     ${ready?'<p style="color:var(--ok)">受け取れるミッション報酬があります</p>':''}
     <div class="acts">${next?`<button class="go" id="r-next">${mode==='tower'?'次の階へ':'次のステージへ'}</button>`:''}
       <button class="${next?'ghost':'go'}" id="r-retry" ${mode==='day'&&!S.daily.expLeft?'disabled':''}>もう一度</button><button class="ghost" id="r-q">クエスト選択へ</button><button class="ghost" id="r-h">ホームへ</button></div>`, () => {
+      $('#ov .modal').classList.add('battle-result', r.win?'victory':'complete');
       requestAnimationFrame(() => requestAnimationFrame(() => { const b = $('#xpb'); if (b) b.style.width = toPct + '%'; }));
       if (g.ups || rk.rewards.length) setTimeout(() => AU.sfx('levelup'), 500); if (gems) setTimeout(() => AU.sfx('coin'), 900);
       $('#r-next') && ($('#r-next').onclick = () => { closeModal(); launch(next); });
@@ -459,7 +520,7 @@ ZA.Battle.onEnd = r => {
       $('#r-h').onclick = () => { closeModal(); go('home'); };
     });
   SCREENS.forEach(s => $('#s-' + s).hidden = s !== 'quest'); cur = 'quest'; renderQuest(); refreshGems();
-  ZA.Battle.showcase(c);
+
 };
 
 /* ============ DAILY ============ */
@@ -747,7 +808,7 @@ function showRewards(results){
   const timer=setTimeout(reveal,1500);
   $('#gfx .skip').onclick=reveal;
   $('#gfx .skip').focus({preventScroll:true});
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) reveal();
+  if (document.body.classList.contains('quiet')) reveal();
 }
 
 /* ============ MISSIONS ============ */
@@ -817,6 +878,13 @@ $('#m-all').onclick = () => claim(MISSIONS.filter(mReady), dailyList().filter(dR
 
 /* ============ SETTINGS / RESET ============ */
 function renderSettings(){
+  const motion=$('#v-motion'), left=$('#v-left');
+  motion.checked=S.set.motion ?? systemMotion.matches;
+  left.checked=!!S.set.left;
+  motion.onchange=left.onchange=e=>{
+    S.set[e.target===left?'left':'motion']=e.target.checked;
+    applyComfort(); save();
+  };
   const qg = $('#q-gfx'); qg.innerHTML = Object.entries(GFX).map(([k, t]) => `<button class="chip" data-g="${k}" aria-pressed="${(S.set.gfx || 'auto') === k}">${t}${k === 'auto' ? `(${GFX[gfxLevel('auto')]})` : ''}</button>`).join('');
   qg.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { S.set.gfx = b.dataset.g; save(); ZA.Battle.setQuality(gfxLevel(S.set.gfx)); renderSettings(); });
   $('#cloud-st').textContent = 'このブラウザに自動保存します。端末を変えるときは、下の引き継ぎコードを使ってください。';
@@ -838,7 +906,7 @@ $('#tr-load').onclick = () => {
   modal(`<h3 style="font-size:22px">このデータで上書きしますか？</h3><p>コードのデータ:キャラ ${Object.keys(x.owned).length}体・石 ${x.gems.toLocaleString()}・クリア ${Object.keys(x.cleared).length}ステージ<br>今のデータ:キャラ ${Object.keys(S.owned).length}体・石 ${S.gems.toLocaleString()}・クリア ${Object.keys(S.cleared).length}ステージ</p>
     <div class="acts"><button class="go" id="tr-ok">上書きする</button><button class="ghost" id="tr-x">やめる</button></div>`, () => {
     $('#tr-x').onclick = closeModal;
-    $('#tr-ok').onclick = () => { S = x; cPick=null; S.resetAt = Date.now(); save(); closeModal(); AU.setVol(S.set.bgm, S.set.sfx); $('#tr-text').value = ''; toast('データを読み込みました'); go('home'); };
+    $('#tr-ok').onclick = () => { S = x; applyComfort(); ZA.Battle.setQuality(gfxLevel(S.set.gfx)); cPick=null; S.resetAt = Date.now(); save(); closeModal(); AU.setVol(S.set.bgm, S.set.sfx); $('#tr-text').value = ''; toast('データを読み込みました'); go('home'); };
   });
 };
 $('#reset').onclick = () => {
@@ -848,7 +916,7 @@ $('#reset').onclick = () => {
     $('#rs-1').onclick = () => modal(`<h3 style="font-size:22px">最終確認</h3><p>この操作は取り消せません。</p><div class="acts"><button class="danger" id="rs-2">完全に初期化する</button><button class="ghost" id="rs-x2">やめる</button></div>`, () => {
       $('#rs-x2').onclick = closeModal;
       $('#rs-2').onclick = () => { try { localStorage.removeItem(KEY); } catch(e) {} S = fresh(); S.resetAt = Date.now(); AU.setVol(S.set.bgm, S.set.sfx); save(); closeModal(); cPick = null;
-        ZA.Battle.showcase(CH[0]); go('title'); AU.bgm('title'); toast('データを初期化しました'); };
+        applyComfort(); go('title'); AU.bgm('title'); toast('データを初期化しました'); };
     });
   });
 };

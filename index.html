@@ -7,9 +7,7 @@
 <link rel="icon" href="img/at/0002.png">
 <title>全界アリーナAT</title>
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="preload" as="image" href="img/at/sky.webp">
 <style>
 /* Layout: full-bleed 3D stage behind everything; menus are indigo glass sheets; home = character on a pedestal + dock. Single committed dark look. */
 :root{
@@ -52,15 +50,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--aqua);outline-o
 .tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.1);white-space:nowrap}
 .r3{color:var(--r3)}.r4{color:var(--r4)}.r5{color:var(--r5)}
 
-/* title */
-#s-title{display:grid;place-items:center;text-align:center;background:radial-gradient(80% 60% at 50% 40%,transparent,rgba(16,14,40,.75));cursor:pointer}
-.logo{font-family:var(--f-display);font-weight:400;font-size:clamp(44px,11vw,104px);line-height:1;margin:0;letter-spacing:.04em;
-  background:linear-gradient(100deg,#fff 20%,var(--accent) 55%,var(--gold) 85%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 0 rgba(27,25,64,.6)) drop-shadow(0 10px 24px rgba(255,93,143,.35))}
-.logo-sub{margin:12px 0 0;font-family:var(--f-display);letter-spacing:.4em;font-size:15px;color:var(--gold);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
-.tap{margin-top:48px;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;font-family:var(--f-display);font-size:18px;letter-spacing:.2em;animation:blink 1.6s ease-in-out infinite;text-shadow:0 2px 10px rgba(0,0,0,.5)}
-@keyframes blink{50%{opacity:.3}}
-.ver{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 12px);font-size:11px;color:var(--muted)}
-
+@keyframes blink{50%{opacity:.5}}
 /* home */
 #s-home{touch-action:none;overflow:hidden}
 .home-top{display:flex;align-items:center;gap:10px;justify-content:space-between}
@@ -281,7 +271,7 @@ body.fever #vign{opacity:1!important;background:radial-gradient(ellipse at cente
 .btn.atk{width:96px;height:96px;right:0;bottom:0;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),transparent 60%),var(--accent);border-color:rgba(255,255,255,.5)}
 .btn.atk .lbl{font-size:13px}
 .btn.s1{width:64px;height:64px;right:104px;bottom:4px}
-.btn.s2{width:64px;height:64px;right:84px;bottom:78px}
+
 .btn.sp{width:74px;height:74px;right:6px;bottom:108px}
 .btn.dg{width:58px;height:58px;right:168px;bottom:96px;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.3),rgba(255,255,255,.06) 60%),rgba(70,211,217,.35)}
 .qrow{grid-template-columns:90px minmax(0,1fr)}.qrow b{display:none}
@@ -466,11 +456,6 @@ i.bk{display:inline-block;width:11px;height:13px;border-radius:2px 3px 3px 2px;b
 body{margin:0}
 [hidden]{display:none!important}
 img{max-width:100%}
-#s-title>div:first-child{position:absolute;inset:11% 0 12%;display:flex;align-items:center;flex-direction:column}
-#s-title .tap{margin-top:auto;padding:13px 25px;background:rgba(20,18,49,.64);border:1px solid #ffffff55;border-radius:40px}
-.logo{font-size:min(10.7vw,10vh,104px);white-space:nowrap}
-.logo-sub{font-size:min(3.6vw,2.5vh,16px)}
-.home-top .logo-s{font-size:min(4vw,20px);white-space:nowrap}
 .base{margin:8px 0;color:var(--muted);font-size:13px}
 .base summary{cursor:pointer}
 .base summary b{float:right;color:var(--aqua)}
@@ -541,8 +526,6 @@ img{max-width:100%}
  .pickup-ban .imgs{height:44px}
 }
 @media(max-height:520px){
- #s-title>div:first-child{inset:13% 47% 16% 1%}
- .logo{font-size:5.6vw}
  .pickup-ban{width:120px}
  .pickup-ban .imgs{height:44px}
 }
@@ -559,35 +542,50 @@ img{max-width:100%}
 }
 
 </style>
+<link rel="stylesheet" href="sky.css">
 </head><body>
+<div class="sky" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-quest" viewBox="0 0 24 24"><path d="m8 12 11-10 3 0 0 3-10 11M5 10l9 9M8 16l-5 5M2 19l3 3M3 3h3l4 5-2 2-5-4zM16 14l5 6-1 1-6-5M15 17l4-5"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3zM4 2v4M2 4h4M20 18v4M18 20h4"/></symbol>
+    <symbol id="i-char" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M3 21c0-10 18-10 18 0zM9 16l3 3 3-3"/></symbol>
+    <symbol id="i-mis" viewBox="0 0 24 24"><path d="M8 5H4v17h16V5h-4M8 2h8v5H8zM8 14l3 3 5-6"/></symbol>
+    <symbol id="i-dodge" viewBox="0 0 24 24"><path d="m2 6 7 6-7 6m11-12 7 6-7 6"/></symbol>
+  </defs>
+</svg>
 
-<canvas id="gl"></canvas>
+<canvas id="gl" hidden></canvas>
 <div id="vign"></div>
 <div id="float"></div>
 
 <!-- TITLE -->
 <section id="s-title" class="screen">
-  <div>
-    <h1 class="logo">全界アリーナAT</h1>
+  <div class="title-copy">
+    <div class="realm">✦　天鳥界　✦</div>
+    <h1 class="logo">全界アリーナ<em>AT</em></h1>
     <p class="logo-sub">ZENKAI ARENA AT</p>
-    <div class="tap">TAP TO START</div>
   </div>
-  <div class="ver">天鳥界  /  AT 1.1</div>
+  <div class="duo" aria-hidden="true"><div class="seal"></div><img src="img/at/0001.png" alt=""><img src="img/at/0002.png" alt=""></div>
+  <button class="tap">TAP TO START</button>
+  <div class="ver">天鳥界　/　AT 1.2</div>
 </section>
 
 <!-- HOME -->
 <section id="s-home" class="screen" hidden>
+  <div class="showcase" aria-hidden="true"><div class="seal"></div><img id="leader-art" alt=""></div>
   <div class="home-top">
     <div class="logo-s">全界アリーナAT</div>
     <div class="r"><span class="pill num rk" id="h-rank"></span><span class="pill num" id="h-gems"></span><button class="icon-btn" id="h-set" aria-label="設定">⚙</button></div>
   </div>
+  <button class="guide-button" id="guide"><b>?</b> 遊び方</button>
   <button class="pickup-ban" id="h-pick"></button>
   <div class="plate" id="h-plate"></div>
   <nav class="dock">
-    <button class="main" id="n-quest"><span class="ic">⚔</span>クエスト<span class="badge" id="q-badge" hidden></span></button>
-    <button id="n-gacha"><span class="ic">✦</span>ガチャ</button>
-    <button id="n-chars"><span class="ic">❖</span>キャラ</button>
-    <button id="n-mis"><span class="ic">✔</span>ミッション<span class="badge" id="mis-badge" hidden></span></button>
+    <button class="main" id="n-quest"><svg aria-hidden="true" class="ic"><use href="#i-quest"/></svg>クエスト<span class="badge" id="q-badge" hidden></span></button>
+    <button id="n-gacha"><svg aria-hidden="true" class="ic"><use href="#i-star"/></svg>ガチャ</button>
+    <button id="n-chars"><svg aria-hidden="true" class="ic"><use href="#i-char"/></svg>キャラ</button>
+    <button id="n-mis"><svg aria-hidden="true" class="ic"><use href="#i-mis"/></svg>ミッション<span class="badge" id="mis-badge" hidden></span></button>
   </nav>
 </section>
 
@@ -639,35 +637,39 @@ img{max-width:100%}
       <label class="srow" for="v-bgm"><span>BGM</span><input type="range" id="v-bgm" min="0" max="100"><b class="num" id="v-bgm-n"></b></label>
       <div class="srow qrow"><span>画質</span><div class="filters" id="q-gfx"></div><b></b></div>
       <label class="srow" for="v-sfx"><span>効果音</span><input type="range" id="v-sfx" min="0" max="100"><b class="num" id="v-sfx-n"></b></label>
+      <label class="comfort"><span>演出を控えめにする<small>画面の揺れ・点滅や大きな動きを抑えます</small></span><input type="checkbox" id="v-motion"></label>
+      <label class="comfort"><span>左手で攻撃する<small>移動エリアと攻撃ボタンの左右を入れ替えます</small></span><input type="checkbox" id="v-left"></label>
       <div class="box"><h4>プレイ記録</h4><div class="rec num" id="st-rec"></div></div>
       <div class="box"><h4>セーブデータ</h4><p id="cloud-st"></p></div>
       <div class="box"><h4>引き継ぎコード</h4><p>今のデータをコードにして保管したり、別の場所で読み込んだりできます。コードは他の人に見せないでください。</p>
         <textarea id="tr-text" rows="3" placeholder="ここに引き継ぎコードを貼り付け" spellcheck="false"></textarea>
         <div class="tr-acts"><button class="ghost" id="tr-copy">今のデータのコードをコピー</button><button class="ghost" id="tr-load">コードから読み込む</button></div></div>
-      <div class="box warn"><h4>データ初期化</h4><p>キャラ・石・クリア記録・ミッションをすべて消して、最初からやり直します。リセマラしたいときに使ってください。元には戻せません。</p><button class="danger" id="reset">データを初期化する</button></div>
+      <div class="box warn"><h4>データ初期化</h4><p>キャラ・石・クリア記録・ミッションをすべて消して、最初からやり直します。元には戻せません。</p><button class="danger" id="reset">データを初期化する</button></div>
     </div>
   </div>
 </section>
 
 <!-- BATTLE HUD -->
 <div id="hud" hidden>
-  <div id="stick"></div>
+  <div id="stick"><span class="drag-tip">✥<br>ドラッグで移動</span></div>
+  <div id="enemy-dir" hidden aria-hidden="true"></div>
+  <div id="hud-status" role="status"></div>
   <div class="me"><img id="hud-pic" alt=""><div class="col"><div class="nm"><span id="hud-name"></span><span id="hud-lv"></span></div><div class="hpbar" id="hud-hp"><i class="lag"></i><i></i></div><div class="fvbar" id="hud-fever"><i></i><span>FEVER</span></div><div class="hpn num" id="hud-hpn"></div></div></div>
   <div class="topr"><div class="pill num" id="hud-wave"></div><button class="pill" id="btn-pause" aria-label="一時停止">Ⅱ</button></div>
   <div class="hrules" id="hud-rules"></div>
   <div class="combo" id="hud-combo" hidden></div>
   <div class="boss" id="hud-boss" hidden><div class="nm" id="boss-name"></div><div class="hpbar" id="boss-hp"><i class="lag"></i><i></i></div><div class="brk" id="boss-brk"><i></i><span>BREAK</span></div></div>
-  <div class="hint"><kbd>WASD</kbd> 移動 <kbd>J</kbd> 攻撃(連打で3段コンボ) <kbd>Space</kbd> 回避 <kbd>K</kbd> スキル <kbd>I</kbd> 必殺 <kbd>Esc</kbd> 停止</div>
+  <div class="hint"><kbd>WASD</kbd> 移動 <kbd>J</kbd> 攻撃（長押しで連続攻撃） <kbd>Space</kbd> 回避 <kbd>K</kbd> スキル <kbd>I</kbd> 必殺 <span id="weapon-hint"><kbd>L</kbd> 専用武器 </span><kbd>Esc</kbd> 停止</div>
   <div class="pad">
-    <button class="btn sp" id="b-sp"><span class="fill"></span><span class="lbl" id="l-sp"></span><span class="key">I</span></button>
-    <button class="btn s2" id="b-s2" hidden><span class="cd"></span><span class="lbl" id="l-s2"></span><span class="cdn"></span><span class="key">L</span></button>
-    <button class="btn s1" id="b-s1"><span class="cd"></span><span class="lbl" id="l-s1"></span><span class="cdn"></span><span class="key">K</span></button>
-    <button class="btn dg" id="b-dg"><span class="cd"></span><span class="lbl">回避</span><span class="key">Space</span></button>
-    <button class="btn atk" id="b-atk"><span class="lbl">攻撃</span><span class="key">J</span></button>
+    <button class="btn sp" id="b-sp"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg><span class="fill"></span><span class="lbl" id="l-sp"></span><span id="sp-charge"></span><span class="key">I</span></button>
+    <button class="btn weapon" id="b-weapon" hidden disabled><span class="lbl">専用武器</span><b id="weapon-count"></b><span class="key">L</span></button>
+    <button class="btn s1" id="b-s1"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg><span class="cd"></span><span class="lbl" id="l-s1"></span><span class="cdn"></span><span class="key">K</span></button>
+    <button class="btn dg" id="b-dg"><svg class="ic" aria-hidden="true"><use href="#i-dodge"/></svg><span class="cd"></span><span class="lbl">回避</span><span class="key">Space</span></button>
+    <button class="btn atk" id="b-atk"><svg class="ic" aria-hidden="true"><use href="#i-quest"/></svg><span class="lbl">攻撃</span><span class="key">J</span></button>
   </div>
 </div>
 
-<div class="ov" id="ov" hidden></div>
+<div class="ov" id="ov" role="dialog" aria-modal="true" hidden></div>
 <div id="gfx" hidden></div>
 
 <script src="vendor/three.min.js"></script>
