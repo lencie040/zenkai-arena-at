@@ -327,7 +327,7 @@ body.fever #vign{opacity:1!important;background:radial-gradient(ellipse at cente
 @keyframes ctxt{0%{opacity:0;transform:translate(40px,-50%)}22%{opacity:1;transform:translate(0,-50%)}85%{opacity:1}100%{opacity:0}}
 .flash{position:fixed;inset:0;pointer-events:none;background:#fff;animation:fl .4s ease-out forwards;z-index:5}
 @keyframes fl{from{opacity:.42}to{opacity:0}}
-.callout{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 120px);transform:translateX(-50%);pointer-events:none;background:rgba(255,77,94,.92);color:#fff;font-weight:800;padding:6px 14px;border-radius:999px;font-size:13px;white-space:nowrap;animation:ban 1.4s ease-out forwards;z-index:4}
+.callout{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 120px);transform:translateX(-50%);pointer-events:none;background:rgba(255,77,94,.92);color:#fff;font-weight:800;padding:6px 14px;border-radius:999px;font-size:13px;white-space:nowrap;animation:at-toast 1.4s ease-out forwards;z-index:4;max-width:92vw;width:max-content;text-align:center;white-space:normal}
 
 /* modals */
 .ov{position:fixed;inset:0;background:rgba(10,9,30,.72);display:grid;place-items:center;z-index:15;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px;overflow-y:auto;touch-action:pan-y;backdrop-filter:blur(3px)}
@@ -479,7 +479,11 @@ img{max-width:100%}
 .offer strong{font-size:40px;color:var(--gold);text-align:center}
 .offer p,#upgrade-list>p{color:var(--muted);font-size:13px}
 .offer .go{font-size:15px;min-width:72px;padding:12px}
-.btn.dg{right:100px;bottom:86px}
+.btn.dg{right:100px;bottom:86px;background:linear-gradient(150deg,#299da9,#116071)}
+#hud>.pad{pointer-events:none}
+.pad .btn{pointer-events:auto}
+@media(pointer:coarse){.pad .key{display:none}}
+.btn.s1 .lbl{padding-inline:2px;font-size:9px}
 @media(max-width:520px){
  .home-top .r{gap:4px}
  .home-top .pill{padding:5px 7px}
@@ -498,7 +502,7 @@ img{max-width:100%}
  .pickup-ban .imgs{height:44px}
 }
 @keyframes at-toast{0%,100%{opacity:0}10%,80%{opacity:1}}
-.toast{animation:at-toast 2.2s both;pointer-events:none;max-width:92vw;text-align:center}
+.toast{animation:at-toast 2.2s both;pointer-events:none;width:max-content;max-width:92vw;text-align:center;white-space:normal}
 @media(max-width:880px){
  .chars-lay .detail{order:0}
  #c-grid .card{aspect-ratio:1.5}
